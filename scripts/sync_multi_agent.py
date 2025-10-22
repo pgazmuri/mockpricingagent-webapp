@@ -29,9 +29,8 @@ def sync_files():
     
     # Create destination directory if it doesn't exist
     dest_path.mkdir(parents=True, exist_ok=True)
-    
-    # Find all .py files in source directory
-    py_files = list(source_path.glob("*.py"))
+      # Find all .py files in source directory (including subdirectories)
+    py_files = list(source_path.glob("**/*.py"))
     
     if not py_files:
         print(f"❌ No .py files found in {source_path}")
@@ -42,16 +41,22 @@ def sync_files():
     print(f"📄 Found {len(py_files)} Python files")
     print()
     
-    # Copy each .py file
+    # Copy each .py file (preserving directory structure)
     copied_files = []
     for py_file in py_files:
         try:
-            dest_file = dest_path / py_file.name
+            # Calculate relative path from source to maintain directory structure
+            rel_path = py_file.relative_to(source_path)
+            dest_file = dest_path / rel_path
+            
+            # Create parent directories if they don't exist
+            dest_file.parent.mkdir(parents=True, exist_ok=True)
+            
             shutil.copy2(py_file, dest_file)
-            copied_files.append(py_file.name)
-            print(f"✅ Copied: {py_file.name}")
+            copied_files.append(str(rel_path))
+            print(f"✅ Copied: {rel_path}")
         except Exception as e:
-            print(f"❌ Failed to copy {py_file.name}: {e}")
+            print(f"❌ Failed to copy {py_file.relative_to(source_path)}: {e}")
             return False
     
     # Also copy requirements.txt if it exists
@@ -74,10 +79,11 @@ def sync_files():
         print(f"✅ Created: .gitignore")
     except Exception as e:
         print(f"⚠️  Failed to create .gitignore: {e}")
-    
     print()
     print(f"✅ Successfully synced {len(copied_files)} files!")
-    print(f"   Files: {', '.join(copied_files)}")
+    print(f"   Files:")
+    for file in copied_files:
+        print(f"     - {file}")
     
     return True
 
